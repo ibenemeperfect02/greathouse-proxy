@@ -2013,6 +2013,23 @@ var DEEP_LINK_PRODUIT_ID = (function() {
 // impression de page cassee). ouvrirFicheProduit() les reaffiche des
 // que l'API repond.
 // ============================================
+// ============================================
+// HISTORIQUE (bouton retour du telephone)
+// Etats : {v:'home'} accueil, {v:'cat',col} categorie filtree,
+// {v:'fiche',id} fiche produit, {v:'cod',id} formulaire de commande ouvert.
+// Lien direct vers un produit : on place l'accueil SOUS la fiche, pour que
+// "retour" ramene a l'accueil avant de quitter le site.
+// ============================================
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+if (!DEEP_LINK_PRODUIT_ID) {
+  try { history.replaceState({ v: 'home' }, '', location.href); } catch (e) {}
+} else {
+  try {
+    history.replaceState({ v: 'home' }, '', '/');
+    history.pushState({ v: 'fiche', id: DEEP_LINK_PRODUIT_ID }, '', '/produit/' + encodeURIComponent(DEEP_LINK_PRODUIT_ID));
+  } catch (e) {}
+}
+
 if (DEEP_LINK_PRODUIT_ID) {
   document.body.classList.add('fiche-ouverte');
   document.getElementById('vue-catalogue').classList.remove('active');
@@ -2353,12 +2370,34 @@ function allerALaGrille() {
   if (g && g.scrollIntoView) g.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function filtrerParCollection(nom) {
+function appliquerCollection(nom) {
   COLLECTION_ACTIVE = nom || '';
   majEtatCollections();
   var champ = document.getElementById('site-search-input');
   if (champ) champ.value = '';
   afficherGrilleProduits();
+}
+
+function filtrerParCollection(nom) {
+  nom = nom || '';
+  var et = history.state || {};
+  try {
+    if (nom) {
+      if (et.v === 'cat') {
+        history.replaceState({ v: 'cat', col: nom }, '', location.href);
+      } else if (et.v === 'home') {
+        memoriserScroll();
+        history.pushState({ v: 'cat', col: nom }, '', location.href);
+      }
+    } else if (et.v === 'cat') {
+      // enlever le filtre = revenir en arriere dans l'historique
+      RETOUR_EN_COURS = true;
+      RETOUR_APRES = allerALaGrille;
+      history.back();
+      return;
+    }
+  } catch (e) {}
+  appliquerCollection(nom);
   allerALaGrille();
 }
 
@@ -2515,12 +2554,13 @@ function fermerRecherche() {
   afficherGrilleProduits();
 }
 function filtrerRecherche(valeur) {
-  if (document.getElementById('vue-fiche').classList.contains('active')) {
-    retourCatalogue();
-  }
-  if (valeur && COLLECTION_ACTIVE) { COLLECTION_ACTIVE = ''; majEtatCollections(); }
-  afficherGrilleProduits(valeur);
-  if (valeur) { var g = document.getElementById('tous-produits'); if (g) g.scrollIntoView({ block: 'start' }); }
+  var appliquer = function() {
+    if (valeur && COLLECTION_ACTIVE) { COLLECTION_ACTIVE = ''; majEtatCollections(); }
+    afficherGrilleProduits(valeur);
+    if (valeur) { var g = document.getElementById('tous-produits'); if (g) g.scrollIntoView({ block: 'start' }); }
+  };
+  if (document.getElementById('vue-fiche').classList.contains('active')) retourCatalogue(appliquer);
+  else appliquer();
 }
 
 // ============================================
@@ -2571,6 +2611,7 @@ function afficherToastPartage() {
 // NAVIGATION VUES
 // ============================================
 function ouvrirFicheProduit(produit) {
+  var yAvant = window.scrollY;
   document.body.classList.add('fiche-ouverte');
   PRODUIT_ACTUEL = produit;
   VARIANTE_SELECTIONNEE = produit.variantes[0];
@@ -2619,8 +2660,14 @@ function ouvrirFicheProduit(produit) {
 
   // Met a jour l'URL du navigateur avec le deep link produit (sans recharger la page)
   try {
-    var newUrl = window.location.origin + '/produit/' + encodeURIComponent(produit.id);
-    window.history.replaceState({}, '', newUrl);
+    var urlFiche = '/produit/' + encodeURIComponent(produit.id);
+    var etat = history.state || {};
+    if (etat.v === 'fiche' || etat.v === 'cod') {
+      history.replaceState({ v: 'fiche', id: produit.id }, '', urlFiche);
+    } else {
+      memoriserScroll(yAvant);
+      history.pushState({ v: 'fiche', id: produit.id }, '', urlFiche);
+    }
   } catch (e) {}
 }
 
@@ -2649,7 +2696,7 @@ function afficherGalerie(photos) {
   }
 }
 
-function retourCatalogue() {
+function afficherCatalogue() {
   document.body.classList.remove('fiche-ouverte');
   majNavBas('accueil');
   document.getElementById('vue-fiche').classList.remove('active');
@@ -2665,10 +2712,62 @@ function retourCatalogue() {
   var ficheContentEl = document.querySelector('#vue-fiche .fiche-content');
   if (ficheGalerieEl) ficheGalerieEl.style.display = '';
   if (ficheContentEl) ficheContentEl.style.display = '';
+}
+
+var RETOUR_APRES = null;
+var RETOUR_EN_COURS = false;
+
+function memoriserScroll(y) {
   try {
-    window.history.replaceState({}, '', window.location.origin + '/');
+    var et = history.state || { v: 'home' };
+    history.replaceState(Object.assign({}, et, { y: (y === undefined ? window.scrollY : y) }), '');
   } catch (e) {}
 }
+
+function trouverProduitParId(id) {
+  for (var i = 0; i < PRODUITS.length; i++) {
+    if (String(PRODUITS[i].id) === String(id)) return PRODUITS[i];
+  }
+  return null;
+}
+
+// Retour a l'accueil. Depuis une fiche : on utilise le vrai "retour" du
+// navigateur (pas d'empilement), puis on execute "apres" une fois revenu.
+function retourCatalogue(apres) {
+  var et = history.state || {};
+  if (et.v === 'fiche') {
+    if (typeof apres === 'function') RETOUR_APRES = apres;
+    if (RETOUR_EN_COURS) return;
+    RETOUR_EN_COURS = true;
+    try { history.back(); return; } catch (e) { RETOUR_EN_COURS = false; }
+  }
+  afficherCatalogue();
+  if (typeof apres === 'function') apres();
+}
+
+// Bouton retour / avance du telephone
+window.addEventListener('popstate', function(ev) {
+  var st = ev.state || { v: 'home' };
+  var modal = document.getElementById('cod-modal');
+  if (modal) modal.style.display = 'none';
+  var apres = RETOUR_APRES;
+  RETOUR_APRES = null;
+  RETOUR_EN_COURS = false;
+
+  if (st.v === 'fiche' || st.v === 'cod') {
+    var dejaAffichee = document.getElementById('vue-fiche').classList.contains('active') &&
+      PRODUIT_ACTUEL && String(PRODUIT_ACTUEL.id) === String(st.id);
+    if (dejaAffichee) return;
+    var p = trouverProduitParId(st.id);
+    if (p) ouvrirFicheProduit(p); else afficherCatalogue();
+    return;
+  }
+
+  afficherCatalogue();
+  var col = st.col || '';
+  if (col !== COLLECTION_ACTIVE) appliquerCollection(col);
+  if (apres) { apres(); } else { window.scrollTo(0, st.y || 0); }
+});
 
 // ============================================
 // BARRE STICKY - apparait quand le bouton principal sort de l'ecran
@@ -2901,6 +3000,10 @@ function afficherFAQ() {
 function ouvrirModalCOD() {
   if (BOUTIQUE_SUSPENDUE) return;
   document.getElementById('cod-modal').style.display = 'flex';
+  try {
+    var etCod = history.state || {};
+    if (etCod.v !== 'cod') history.pushState({ v: 'cod', id: PRODUIT_ACTUEL ? PRODUIT_ACTUEL.id : '' }, '', location.href);
+  } catch (e) {}
 
   var promoDejaActive = promoEstActive();
   var produitOk = produitEligiblePromo(PRODUIT_ACTUEL.id);
@@ -2989,6 +3092,9 @@ function afficherFormulaireCOD() {
 }
 
 function fermerModalCOD() {
+  try {
+    if (history.state && history.state.v === 'cod') { history.back(); return; }
+  } catch (e) {}
   document.getElementById('cod-modal').style.display = 'none';
 }
 
