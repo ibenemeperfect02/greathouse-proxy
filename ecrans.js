@@ -158,6 +158,11 @@
     '.gh-btn-gris{background:#ececef;color:#222;border:none;border-radius:10px;padding:13px;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer}' +
     '.gh-adr-sel{margin-bottom:12px}' +
     '.bn-badge{position:absolute;top:3px;left:calc(50% + 4px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:700;display:none;align-items:center;justify-content:center;box-sizing:border-box}' +
+    '.fiche-prix-row{flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:4px}' +
+    '.fiche-prix-promo,.fiche-prix-barre{white-space:nowrap;flex:0 0 auto}' +
+    '.fiche-prix-promo{font-size:clamp(20px,6.2vw,24px)}' +
+    '.fiche-prix-barre{font-size:clamp(13px,3.7vw,15px)}' +
+    '#gh-fiche-heart,.fiche-prix-row .fiche-partager-btn{flex:0 0 auto}' +
     '#bn-favoris.active svg{fill:currentColor}' +
     '#bn-compte.active svg{fill:currentColor}';
 
