@@ -3249,7 +3249,7 @@ function codSubmitOrder() {
       }, { eventID: EVENT_ID_ACHAT });
 
       consommerPromoWhatsapp();
-      if (window.GH && GH.apresCommande) { try { GH.apresCommande(nom, tel1, ville, adresse); } catch (e) {} }
+      if (window.GH && GH.apresCommande) { try { GH.apresCommande(nom, tel1, ville, adresse, res.id); } catch (e) {} }
 
       document.getElementById('cod-nom').value = '';
       document.getElementById('cod-ville').value = '';

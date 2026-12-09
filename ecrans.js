@@ -4,6 +4,7 @@
 // injecte son propre CSS et ses propres vues, et "enveloppe" quelques
 // fonctions de index.html (ouvrirFicheProduit, creerCarteProduit...).
 // Donnees stockees sur le telephone du client (localStorage) :
+//   gh_cmd_ids  : [idCommande] (commandes passees depuis CE telephone)
 //   gh_favoris  : [idProduit]
 //   gh_panier   : [{id, v}]  (v = index de la variante)
 //   gh_profil   : {nom, tel}
@@ -17,7 +18,7 @@
   // (ex: "2250700000000"). Vide = le bouton Aide affiche "bientot disponible".
   var WHATSAPP_SUPPORT = '';
 
-  var K_FAV = 'gh_favoris', K_PAN = 'gh_panier', K_PRO = 'gh_profil', K_ADR = 'gh_adresses';
+  var K_FAV = 'gh_favoris', K_PAN = 'gh_panier', K_PRO = 'gh_profil', K_ADR = 'gh_adresses', K_CMD = 'gh_cmd_ids';
   var TABS = { favoris: 1, panier: 1, compte: 1 };
   var courant = '';
   var CMD_CACHE = null;
@@ -52,25 +53,25 @@
 
   // ---------- CSS ----------
   var CSS = '' +
-    '.gh-ecran{display:none;max-width:1100px;margin:0 auto;padding:6px 16px 110px}' +
+    '.gh-ecran{display:none;max-width:1100px;margin:0 auto;padding:10px 20px 170px;min-height:calc(100vh - 150px);box-sizing:border-box}' +
     '.gh-ecran.active{display:block;animation:vue-fade .35s ease both}' +
     'body.ecran-ouvert .site-footer{display:none}' +
-    '.gh-titre{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;color:#111;margin:14px 0 8px}' +
-    '.gh-titre svg{width:26px;height:26px;color:var(--accent);fill:var(--accent)}' +
+    '.gh-titre{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:800;color:#111;margin:18px 0 12px}' +
+    '.gh-titre svg{width:30px;height:30px;color:var(--accent);fill:var(--accent)}' +
     '.gh-titre.gh-titre-cart svg{fill:none;color:#111}' +
     '.gh-titre-row{display:flex;align-items:center;justify-content:space-between}' +
-    '.gh-lien-rouge{display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--accent);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:6px 0}' +
-    '.gh-lien-rouge svg{width:17px;height:17px}' +
-    '.gh-vide{text-align:center;padding:10px 10px 30px}' +
-    '.gh-vide img{max-width:340px;width:100%;display:block;margin:6px auto 0}' +
-    '.gh-vide-icone{width:110px;height:110px;margin:20px auto 6px;border-radius:50%;background:#fdecec;display:flex;align-items:center;justify-content:center;color:var(--accent)}' +
-    '.gh-vide-icone svg{width:54px;height:54px}' +
-    '.gh-vide h3{margin:10px 0 6px;font-size:22px;font-weight:800;color:#111}' +
-    '.gh-vide p{margin:0 auto 20px;max-width:300px;font-size:15px;line-height:1.45;color:#555}' +
-    '.gh-btn-rouge{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--accent);color:#fff;border:none;border-radius:30px;padding:15px 30px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}' +
-    '.gh-btn-rouge svg{width:18px;height:18px}' +
+    '.gh-lien-rouge{display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--accent);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:6px 0}' +
+    '.gh-lien-rouge svg{width:20px;height:20px}' +
+    '.gh-vide{text-align:center;padding:20px 10px 40px}' +
+    '.gh-vide img{max-width:400px;width:100%;display:block;margin:10px auto 6px}' +
+    '.gh-vide-icone{width:140px;height:140px;margin:30px auto 10px;border-radius:50%;background:#fdecec;display:flex;align-items:center;justify-content:center;color:var(--accent)}' +
+    '.gh-vide-icone svg{width:68px;height:68px}' +
+    '.gh-vide h3{margin:14px 0 10px;font-size:25px;font-weight:800;color:#111}' +
+    '.gh-vide p{margin:0 auto 20px;max-width:330px;font-size:17px;line-height:1.5;color:#555}' +
+    '.gh-btn-rouge{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--accent);color:#fff;border:none;border-radius:34px;padding:18px 36px;font-family:inherit;font-size:18px;font-weight:700;cursor:pointer}' +
+    '.gh-btn-rouge svg{width:21px;height:21px}' +
     '.gh-btn-rouge:active{transform:scale(.98)}' +
-    '.gh-btn-noir{background:#000;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;width:100%}' +
+    '.gh-btn-noir{background:#000;color:#fff;border:none;border-radius:12px;padding:14px 16px;font-family:inherit;font-size:15.5px;font-weight:700;cursor:pointer;width:100%}' +
     '.gh-btn-panier{width:100%;margin-top:8px;padding:14px 20px;background:#fff;color:#000;font-size:15px;font-weight:700;border:2px solid #000;border-radius:8px;cursor:pointer;font-family:inherit}' +
     '.gh-btn-panier.dans{background:#f3f3f5;border-color:#d4d4d8;color:#333}' +
     '.gh-heart{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;background:#fff;border:none;box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#222;padding:0}' +
@@ -82,67 +83,67 @@
     '#gh-fiche-heart.on{color:var(--accent)}' +
     '#gh-fiche-heart.on svg{fill:var(--accent)}' +
     '.fiche-prix-row #gh-fiche-heart + .fiche-partager-btn{margin-left:0}' +
-    '.gh-ligne{display:flex;gap:14px;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.08);padding:12px;margin-bottom:12px;position:relative}' +
-    '.gh-ligne-img{position:relative;flex:0 0 96px;height:112px;border-radius:12px;overflow:hidden;background:#f3f3f3}' +
+    '.gh-ligne{display:flex;gap:18px;background:#fff;border-radius:20px;box-shadow:0 3px 16px rgba(0,0,0,.09);padding:16px;margin-bottom:18px;position:relative}' +
+    '.gh-ligne-img{position:relative;flex:0 0 120px;height:150px;border-radius:14px;overflow:hidden;background:#f3f3f3}' +
     '.gh-ligne-img img{width:100%;height:100%;object-fit:cover;display:block}' +
-    '.gh-badge{position:absolute;top:0;left:0;background:var(--accent);color:#fff;font-size:12px;font-weight:800;padding:3px 8px;border-radius:0 0 10px 0}' +
-    '.gh-ligne-corps{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}' +
-    '.gh-ligne-nom{font-size:14.5px;font-weight:700;color:#111;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:34px}' +
+    '.gh-badge{position:absolute;top:0;left:0;background:var(--accent);color:#fff;font-size:14px;font-weight:800;padding:4px 10px;border-radius:0 0 10px 0}' +
+    '.gh-ligne-corps{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}' +
+    '.gh-ligne-nom{font-size:17px;font-weight:700;color:#111;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:34px}' +
     '.gh-ligne-prix{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}' +
-    '.gh-ligne-prix b{font-size:17px;color:var(--accent);font-weight:800}' +
-    '.gh-ligne-prix s{font-size:12.5px;color:#888}' +
-    '.gh-select{width:100%;padding:9px 10px;border:1.5px solid #ddd;border-radius:10px;font-family:inherit;font-size:13.5px;background:#fafafa;color:#111}' +
-    '.gh-suppr{position:absolute;top:10px;right:10px;background:none;border:none;color:#222;cursor:pointer;padding:4px}' +
-    '.gh-suppr svg{width:22px;height:22px}' +
-    '.gh-resume{background:#f6f6f8;border-radius:16px;padding:14px 16px;margin-top:6px;font-size:14px;color:#333;line-height:1.7}' +
+    '.gh-ligne-prix b{font-size:21px;color:var(--accent);font-weight:800}' +
+    '.gh-ligne-prix s{font-size:14.5px;color:#888}' +
+    '.gh-select{width:100%;padding:12px 12px;border:1.5px solid #ddd;border-radius:12px;font-family:inherit;font-size:15px;background:#fafafa;color:#111}' +
+    '.gh-suppr{position:absolute;top:14px;right:14px;background:none;border:none;color:#222;cursor:pointer;padding:4px}' +
+    '.gh-suppr svg{width:26px;height:26px}' +
+    '.gh-resume{background:#f6f6f8;border-radius:18px;padding:18px 20px;margin-top:8px;font-size:16px;color:#333;line-height:1.8}' +
     '.gh-resume b{color:#1a8a1a}' +
-    '.gh-profil{display:flex;align-items:center;gap:14px;padding:14px 4px;cursor:pointer}' +
-    '.gh-avatar{width:64px;height:64px;flex-shrink:0}' +
+    '.gh-profil{display:flex;align-items:center;gap:18px;padding:20px 4px 16px;cursor:pointer}' +
+    '.gh-avatar{width:80px;height:80px;flex-shrink:0}' +
     '.gh-profil-info{flex:1;min-width:0}' +
-    '.gh-profil-nom{font-size:19px;font-weight:800;color:#111}' +
-    '.gh-profil-tel{font-size:14px;color:#555;margin-top:2px}' +
-    '.gh-profil > svg{width:22px;height:22px;color:#333}' +
-    '.gh-banniere{width:100%;display:block;border-radius:12px;margin:4px 0 6px}' +
+    '.gh-profil-nom{font-size:23px;font-weight:800;color:#111}' +
+    '.gh-profil-tel{font-size:16px;color:#555;margin-top:4px}' +
+    '.gh-profil > svg{width:26px;height:26px;color:#333}' +
+    '.gh-banniere{width:100%;display:block;border-radius:14px;margin:10px 0 14px}' +
     '.gh-menu{margin-top:6px}' +
-    '.gh-menu-it{display:flex;align-items:center;gap:16px;padding:15px 4px;border-bottom:1px solid #ececef;cursor:pointer;font-size:15.5px;color:#222;background:none;border-left:none;border-right:none;border-top:none;width:100%;font-family:inherit;text-align:left}' +
-    '.gh-menu-it > svg:first-child{width:24px;height:24px;flex-shrink:0;color:#222}' +
+    '.gh-menu-it{display:flex;align-items:center;gap:18px;padding:20px 4px;border-bottom:1px solid #ececef;cursor:pointer;font-size:17.5px;color:#222;background:none;border-left:none;border-right:none;border-top:none;width:100%;font-family:inherit;text-align:left}' +
+    '.gh-menu-it > svg:first-child{width:28px;height:28px;flex-shrink:0;color:#222}' +
     '.gh-menu-it span{flex:1}' +
-    '.gh-menu-it > svg:last-child{width:18px;height:18px;color:#999}' +
+    '.gh-menu-it > svg:last-child{width:22px;height:22px;color:#999}' +
     '.gh-menu-it.rouge{color:var(--accent);font-weight:700}' +
     '.gh-menu-it.rouge > svg:first-child{color:var(--accent)}' +
-    '.gh-sous-entete{display:flex;align-items:center;gap:12px;padding:14px 0 10px}' +
+    '.gh-sous-entete{display:flex;align-items:center;gap:14px;padding:18px 0 14px}' +
     '.gh-sous-entete button{background:none;border:none;padding:4px;cursor:pointer;color:#111;display:flex}' +
-    '.gh-sous-entete svg{width:26px;height:26px}' +
-    '.gh-sous-entete h2{margin:0;font-size:21px;font-weight:800;color:#111}' +
+    '.gh-sous-entete svg{width:30px;height:30px}' +
+    '.gh-sous-entete h2{margin:0;font-size:25px;font-weight:800;color:#111}' +
     '.gh-chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}' +
     '.gh-chips::-webkit-scrollbar{display:none}' +
-    '.gh-chip{flex-shrink:0;border:none;border-radius:22px;padding:10px 15px;background:#ececef;color:#222;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}' +
+    '.gh-chip{flex-shrink:0;border:none;border-radius:24px;padding:12px 15px;background:#ececef;color:#222;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer}' +
     '.gh-chip.active{background:var(--accent);color:#fff}' +
-    '.gh-cmd{background:#fff;border:1px solid #ececef;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:12px;margin-bottom:12px;cursor:pointer}' +
+    '.gh-cmd{background:#fff;border:1px solid #ececef;border-radius:20px;box-shadow:0 3px 14px rgba(0,0,0,.06);padding:16px;margin-bottom:16px;cursor:pointer}' +
     '.gh-cmd-top{display:flex;gap:12px;align-items:center}' +
-    '.gh-cmd-img{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#f0f0f0;flex-shrink:0}' +
+    '.gh-cmd-img{width:72px;height:72px;border-radius:14px;object-fit:cover;background:#f0f0f0;flex-shrink:0}' +
     '.gh-cmd-info{flex:1;min-width:0}' +
-    '.gh-cmd-id{font-size:15px;font-weight:800;color:#111}' +
-    '.gh-cmd-date{font-size:13px;color:#666;margin-top:2px}' +
-    '.gh-cmd-total{font-size:14px;font-weight:700;color:var(--accent);margin-top:3px}' +
+    '.gh-cmd-id{font-size:16px;font-weight:800;color:#111}' +
+    '.gh-cmd-date{font-size:13.5px;color:#666;margin-top:4px}' +
+    '.gh-cmd-total{font-size:15px;white-space:nowrap;font-weight:700;color:var(--accent);margin-top:5px}' +
     '.gh-cmd-droite{display:flex;flex-direction:column;align-items:flex-end;gap:8px}' +
-    '.gh-cmd-droite svg{width:18px;height:18px;color:#222}' +
-    '.gh-statut{font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:14px}' +
+    '.gh-cmd-droite svg{width:22px;height:22px;color:#222}' +
+    '.gh-statut{font-size:14px;font-weight:700;padding:6px 14px;border-radius:14px}' +
     '.gh-statut.livree{background:#c9f0cf;color:#1b6b2a}' +
     '.gh-statut.cours{background:#cfe6fb;color:#1257a0}' +
     '.gh-statut.annulee{background:#e4e4e7;color:#444}' +
-    '.gh-cmd-detail{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #ddd;font-size:13px;color:#444;line-height:1.55}' +
+    '.gh-cmd-detail{display:none;margin-top:10px;padding-top:12px;border-top:1px dashed #ddd;font-size:14.5px;color:#444;line-height:1.6}' +
     '.gh-cmd.open .gh-cmd-detail{display:block}' +
     '.gh-formtel{background:#f6f6f8;border-radius:16px;padding:18px 16px;text-align:center}' +
     '.gh-formtel p{margin:0 0 12px;font-size:14.5px;color:#333;line-height:1.45}' +
     '.gh-input{width:100%;padding:13px 14px;border:1.5px solid #ddd;border-radius:10px;font-family:inherit;font-size:15px;background:#fff;margin-bottom:10px;box-sizing:border-box}' +
     '.gh-erreur{color:#b71c1c;font-size:13px;font-weight:600;margin:0 0 10px}' +
-    '.gh-chargement{text-align:center;padding:40px 10px;color:#999;font-size:14px}' +
-    '.gh-lien-petit{background:none;border:none;color:#666;text-decoration:underline;font-family:inherit;font-size:13px;cursor:pointer;margin-top:6px}' +
-    '.gh-adr{display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid #ececef;border-radius:16px;padding:14px;margin-bottom:10px}' +
-    '.gh-adr > svg{width:24px;height:24px;flex-shrink:0;color:var(--accent);margin-top:2px}' +
-    '.gh-adr-info{flex:1;min-width:0;font-size:14px;color:#333;line-height:1.45}' +
-    '.gh-adr-info b{font-size:15px;color:#111;display:block}' +
+    '.gh-chargement{text-align:center;padding:60px 10px;color:#999;font-size:16px}' +
+    '.gh-lien-petit{background:none;border:none;color:#666;text-decoration:underline;font-family:inherit;font-size:15px;cursor:pointer;margin-top:6px}' +
+    '.gh-adr{display:flex;align-items:flex-start;gap:14px;background:#fff;border:1px solid #ececef;border-radius:20px;padding:18px;margin-bottom:14px}' +
+    '.gh-adr > svg{width:28px;height:28px;flex-shrink:0;color:var(--accent);margin-top:2px}' +
+    '.gh-adr-info{flex:1;min-width:0;font-size:15.5px;color:#333;line-height:1.45}' +
+    '.gh-adr-info b{font-size:17px;color:#111;display:block}' +
     '.gh-adr-def{display:inline-block;margin-left:6px;font-size:11px;background:#e8f5e9;color:#1b5e20;padding:2px 8px;border-radius:10px;font-weight:700}' +
     '.gh-adr .gh-suppr{position:static;flex-shrink:0}' +
     '.gh-modal-fond{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:100000;align-items:flex-end;justify-content:center}' +
@@ -463,8 +464,8 @@
   }
 
   function deconnexion() {
-    if (!confirm('Se déconnecter ? Votre nom, téléphone et adresses enregistrés sur ce téléphone seront effacés.')) return;
-    try { localStorage.removeItem(K_PRO); localStorage.removeItem(K_ADR); } catch (e) {}
+    if (!confirm('Se déconnecter ? Vos informations et l\'historique de vos commandes seront effacés de ce téléphone.')) return;
+    try { localStorage.removeItem(K_PRO); localStorage.removeItem(K_ADR); localStorage.removeItem(K_CMD); } catch (e) {}
     CMD_CACHE = null;
     rendre('compte');
   }
@@ -550,20 +551,19 @@
     var el = conteneur('commandes');
     var pr = profil();
 
-    if (!pr.tel) {
+    var ids = lire(K_CMD, []);
+    if (ids.length === 0) {
       el.innerHTML = enteteCommandes() +
-        '<div class="gh-formtel"><p>Entrez le numéro utilisé pour vos commandes afin de les retrouver.</p>' +
-        '<input class="gh-input" id="gh-c-tel" type="tel" placeholder="Ex: 0700000000">' +
-        '<div class="gh-erreur" id="gh-c-err" style="display:none"></div>' +
-        '<button class="gh-btn-rouge" type="button" data-act="cmd-tel" style="border-radius:10px;padding:13px 22px;font-size:15px">Voir mes commandes</button></div>';
+        '<div class="gh-vide"><div class="gh-vide-icone">' + I.commandes + '</div><h3>Aucune commande</h3>' +
+        '<p>Les commandes passées depuis ce téléphone apparaîtront ici.</p>' +
+        '<button class="gh-btn-rouge" type="button" data-act="boutique">Parcourir la boutique ' + I.suite + '</button></div>';
       return;
     }
 
     if (CMD_CACHE === null) {
       el.innerHTML = enteteCommandes() + '<div class="gh-chargement">Chargement de vos commandes...</div>';
-      var telDemande = pr.tel;
-      appelerApiJsonp('getCommandesClient', { tel: telDemande }, function (res) {
-        if (profil().tel !== telDemande) return;
+      // La liste d'IDs est envoyee dans le parametre "tel" (voir site_compte.gs)
+      appelerApiJsonp('getCommandesClient', { tel: ids.join(',') }, function (res) {
         CMD_CACHE = (res && res.ok && res.commandes) ? res.commandes : [];
         if (courant === 'commandes') rendreCommandes();
       });
@@ -595,22 +595,10 @@
     }
     if (nb === 0) {
       html += '<div class="gh-vide"><div class="gh-vide-icone">' + I.commandes + '</div><h3>Aucune commande</h3>' +
-        '<p>' + (CMD_CACHE.length === 0 ? 'Aucune commande trouvée pour le numéro ' + esc(pr.tel) + '.' : 'Aucune commande dans cette catégorie.') + '</p></div>';
+        '<p>' + (CMD_CACHE.length === 0 ? 'Impossible de retrouver vos commandes pour le moment.' : 'Aucune commande dans cette catégorie.') + '</p></div>';
     }
-    html += '<div style="text-align:center"><button class="gh-lien-petit" type="button" data-act="cmd-actualiser">Actualiser</button> · <button class="gh-lien-petit" type="button" data-act="cmd-numero">Changer de numéro</button></div>';
+    html += '<div style="text-align:center"><button class="gh-lien-petit" type="button" data-act="cmd-actualiser">Actualiser</button></div>';
     el.innerHTML = html;
-  }
-
-  function validerTelCommandes() {
-    var tel = document.getElementById('gh-c-tel').value.trim();
-    var err = document.getElementById('gh-c-err');
-    var ctl = (typeof verifierTelephone === 'function') ? verifierTelephone(tel) : { valide: tel.length >= 8 };
-    if (!ctl.valide) { err.textContent = ctl.message || 'Numéro invalide'; err.style.display = 'block'; return; }
-    var pr = profil();
-    pr.tel = tel;
-    ecrire(K_PRO, pr);
-    CMD_CACHE = null;
-    rendreCommandes();
   }
 
   // ---------- rendu / evenements ----------
@@ -663,9 +651,7 @@
     }
     else if (act === 'cmd-filtre') { CMD_FILTRE = t.getAttribute('data-f'); rendreCommandes(); }
     else if (act === 'cmd-ouvrir') t.classList.toggle('open');
-    else if (act === 'cmd-tel') validerTelCommandes();
     else if (act === 'cmd-actualiser') { CMD_CACHE = null; rendreCommandes(); }
-    else if (act === 'cmd-numero') { var p2 = profil(); delete p2.tel; ecrire(K_PRO, p2); CMD_CACHE = null; rendreCommandes(); }
   }
 
   function changementEcran(ev) {
@@ -742,7 +728,12 @@
   }
 
   // Appele par index.html apres une commande reussie
-  function apresCommande(nom, tel, ville, adresse) {
+  function apresCommande(nom, tel, ville, adresse, idCommande) {
+    if (idCommande) {
+      var ids = lire(K_CMD, []);
+      if (ids.indexOf(String(idCommande)) === -1) ids.unshift(String(idCommande));
+      ecrire(K_CMD, ids.slice(0, 30));
+    }
     var pr = profil();
     if (!pr.tel) { pr.tel = tel; if (!pr.nom) pr.nom = nom; ecrire(K_PRO, pr); }
     var ad = adresses();
