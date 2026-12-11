@@ -1196,6 +1196,45 @@ fbq('track', 'PageView');
 <body>
 
 <!-- ============================================ -->
+<!-- ECRAN DE CHARGEMENT - logo qui se remplit -->
+<!-- ============================================ -->
+<div id="gh-splash" role="status" aria-label="Chargement de Great House">
+  <div class="gh-fill">GREAT HOUSE<span aria-hidden="true">GREAT HOUSE</span></div>
+</div>
+<style>
+  #gh-splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100001; background: #fff; display: flex; align-items: center; justify-content: center; transition: opacity 0.4s ease, visibility 0.4s; }
+  #gh-splash.fin { opacity: 0; visibility: hidden; pointer-events: none; }
+  .gh-fill { position: relative; white-space: nowrap; font-size: clamp(28px, 8vw, 44px); font-weight: 800; letter-spacing: 3px; color: #e2e2e2; }
+  .gh-fill span { position: absolute; left: 0; top: 0; width: 0; overflow: hidden; white-space: nowrap; color: #e31b23; animation: gh-remplir 1.6s ease-in-out infinite; }
+  @keyframes gh-remplir { 0% { width: 0; } 80%, 100% { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .gh-fill span { animation: none; width: 100%; } }
+</style>
+<script>
+// Retire l'ecran quand produits, reglages et banniere sont prets.
+// Minimum 0,9 s (evite un flash), maximum 5 s (si le serveur est lent).
+(function() {
+  var attente = { produits: 1, params: 1, banniere: 1 };
+  var debut = Date.now();
+  var fini = false;
+  function cacher() {
+    if (fini) return;
+    fini = true;
+    setTimeout(function() {
+      var el = document.getElementById('gh-splash');
+      if (!el) return;
+      el.classList.add('fin');
+      setTimeout(function() { el.remove(); }, 450);
+    }, Math.max(0, 900 - (Date.now() - debut)));
+  }
+  window.ghPret = function(nom) {
+    delete attente[nom];
+    if (Object.keys(attente).length === 0) cacher();
+  };
+  setTimeout(cacher, 5000);
+})();
+</script>
+
+<!-- ============================================ -->
 <!-- BANNIERE PROMO -->
 <!-- ============================================ -->
 <div class="promo-bar" id="promo-bar">🔥 Offre limitée aujourd'hui — Livraison gratuite sur tout le site !</div>
@@ -1263,7 +1302,7 @@ fbq('track', 'PageView');
 
   <!-- BANNIERE D'ACCUEIL (image /banniere-accueil.webp a la racine du depot) -->
   <div class="hero-wrap">
-    <img class="hero-img" src="/banniere-accueil.webp" alt="Découvrez des produits uniques" onclick="allerTousProduits()" onerror="this.parentNode.style.display='none'">
+    <img class="hero-img" src="/banniere-accueil.webp" alt="Découvrez des produits uniques" onclick="allerTousProduits()" onload="ghPret('banniere')" onerror="this.parentNode.style.display='none'; ghPret('banniere')">
   </div>
 
   <!-- NOS CATEGORIES -->
@@ -2174,6 +2213,7 @@ var PROMO_PRODUITS_ELIGIBLES = [];
 
 function chargerParametresPromo() {
   appelerApiJsonp("getPromoParams", {}, function(res) {
+    ghPret('params');
     if (!res || !res.ok || !res.promo) return;
     var p = res.promo;
     BOUTIQUE_SUSPENDUE = !!p.boutiqueSuspendue;
@@ -2465,6 +2505,7 @@ function appliquerRubanBF(p) {
 // ============================================
 function chargerCatalogue() {
   appelerApiJsonp("getProduits", {}, function(res) {
+    ghPret('produits');
     if (!res || !res.ok) {
       document.getElementById('produits-grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:#999">Erreur de chargement. Veuillez rafraichir la page.</div>';
       return;
