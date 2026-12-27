@@ -72,8 +72,6 @@
     '.gh-btn-rouge svg{width:21px;height:21px}' +
     '.gh-btn-rouge:active{transform:scale(.98)}' +
     '.gh-btn-noir{background:#000;color:#fff;border:none;border-radius:12px;padding:14px 16px;font-family:inherit;font-size:15.5px;font-weight:700;cursor:pointer;width:100%}' +
-    '.gh-btn-panier{width:100%;margin-top:8px;padding:14px 20px;background:#fff;color:#000;font-size:15px;font-weight:700;border:2px solid #000;border-radius:8px;cursor:pointer;font-family:inherit}' +
-    '.gh-btn-panier.dans{background:#f3f3f5;border-color:#d4d4d8;color:#333}' +
     '.gh-heart{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;background:#fff;border:none;box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#222;padding:0}' +
     '.gh-heart svg{width:20px;height:20px}' +
     '.gh-heart.on{color:var(--accent)}' +
@@ -330,17 +328,6 @@
     var l = lignesPanier();
     for (var i = 0; i < l.length; i++) if (String(l[i].id) === String(id)) return true;
     return false;
-  }
-
-  function ajouterAuPanier(p, idxVar) {
-    var l = lignesPanier();
-    for (var i = 0; i < l.length; i++) {
-      if (String(l[i].id) === String(p.id)) { l[i].v = idxVar; ecrire(K_PAN, l); majBadges(); return; }
-    }
-    l.push({ id: String(p.id), v: idxVar });
-    ecrire(K_PAN, l);
-    majBadges();
-    if (typeof afficherToast === 'function') afficherToast('Ajouté au panier');
   }
 
   function majBadges() {
@@ -670,19 +657,8 @@
     }
   }
 
-  // ---------- fiche produit : coeur + ajouter au panier ----------
+  // ---------- fiche produit : coeur ----------
   function preparerFiche() {
-    var btn = document.getElementById('cod-open-btn');
-    if (btn && !document.getElementById('gh-fiche-panier')) {
-      btn.insertAdjacentHTML('afterend', '<button class="gh-btn-panier" id="gh-fiche-panier" type="button">Ajouter au panier</button>');
-      document.getElementById('gh-fiche-panier').onclick = function () {
-        if (!PRODUIT_ACTUEL) return;
-        if (dansPanier(PRODUIT_ACTUEL.id)) { ouvrir('panier'); return; }
-        var idx = PRODUIT_ACTUEL.variantes.indexOf(VARIANTE_SELECTIONNEE);
-        ajouterAuPanier(PRODUIT_ACTUEL, idx < 0 ? 0 : idx);
-        majBoutonsFiche();
-      };
-    }
     var partage = document.querySelector('.fiche-partager-btn');
     if (partage && !document.getElementById('gh-fiche-heart')) {
       partage.insertAdjacentHTML('beforebegin', '<button id="gh-fiche-heart" type="button" aria-label="Favoris">' + I.coeur + '</button>');
@@ -696,12 +672,6 @@
     if (!PRODUIT_ACTUEL) return;
     var h = document.getElementById('gh-fiche-heart');
     if (h) { h.setAttribute('data-id', PRODUIT_ACTUEL.id); h.classList.toggle('on', estFavori(PRODUIT_ACTUEL.id)); }
-    var b = document.getElementById('gh-fiche-panier');
-    if (b) {
-      var dedans = dansPanier(PRODUIT_ACTUEL.id);
-      b.textContent = dedans ? 'Dans le panier - Voir mon panier' : 'Ajouter au panier';
-      b.classList.toggle('dans', dedans);
-    }
   }
 
   // ---------- pre-remplissage du formulaire de commande ----------
