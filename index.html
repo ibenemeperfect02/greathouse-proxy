@@ -569,6 +569,16 @@ fbq('track', 'PageView');
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .temoin-compact-card { cursor: pointer; }
+  .temoin-compact-plus { display: none; margin-top: 3px; font-size: 11.5px; font-weight: 700; color: var(--accent); text-decoration: underline; }
+  .avis-overlay { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 99998; background: rgba(0,0,0,0.65); align-items: flex-end; justify-content: center; }
+  .avis-boite { width: 100%; max-width: 480px; max-height: 80vh; overflow-y: auto; background: #fff; border-radius: 16px 16px 0 0; padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); }
+  .avis-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .avis-photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #e0e0e0; flex-shrink: 0; }
+  .avis-nom { font-size: 16px; font-weight: 700; color: #000; }
+  .avis-etoiles { font-size: 12px; color: #f5a623; }
+  .avis-texte { font-size: 15px; line-height: 1.6; color: #222; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .avis-fermer { width: 100%; margin-top: 18px; padding: 14px; border: none; border-radius: 10px; background: #000; color: #fff; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 
   /* ============================================ */
   /* TEMOIGNAGES CLIENTS - defilement continu droite vers gauche */
@@ -1270,9 +1280,6 @@ fbq('track', 'PageView');
       <button class="site-header-icon-btn" type="button" onclick="ouvrirRecherche()" aria-label="Recherche">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       </button>
-      <button class="site-header-icon-btn cart-badge" type="button" aria-label="Panier" onclick="GH.ouvrir('panier')">        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-        <span class="cart-badge-count" id="cart-count" style="display:none">0</span>
-      </button>
     </div>
   </div>
 </div>
@@ -1465,10 +1472,6 @@ fbq('track', 'PageView');
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"></path></svg>
     <span>Favoris</span>
   </button>
-  <button class="bn-item" type="button" id="bn-panier" onclick="GH.ouvrir('panier')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-    <span>Panier</span>
-  </button>
   <button class="bn-item" type="button" id="bn-compte" onclick="GH.ouvrir('compte')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
     <span>Compte</span>
@@ -1480,6 +1483,21 @@ fbq('track', 'PageView');
   <div class="sticky-cta-inner">
     <span class="sticky-cta-price" id="sticky-cta-price"></span>
     <button class="sticky-cta-btn" type="button" onclick="ouvrirModalCOD()">Commander</button>
+  </div>
+</div>
+
+<!-- AVIS COMPLET (bouton "Voir plus") -->
+<div class="avis-overlay" id="avis-modal" onclick="if(event.target===this)fermerAvis()">
+  <div class="avis-boite" role="dialog" aria-modal="true" aria-labelledby="avis-nom">
+    <div class="avis-tete">
+      <img class="avis-photo" id="avis-photo" src="" alt="">
+      <div>
+        <div class="avis-nom" id="avis-nom"></div>
+        <div class="avis-etoiles">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      </div>
+    </div>
+    <div class="avis-texte" id="avis-texte"></div>
+    <button class="avis-fermer" type="button" onclick="fermerAvis()">Fermer</button>
   </div>
 </div>
 
@@ -2802,6 +2820,7 @@ window.addEventListener('popstate', function(ev) {
   var st = ev.state || { v: 'home' };
   var modal = document.getElementById('cod-modal');
   if (modal) modal.style.display = 'none';
+  document.getElementById('avis-modal').style.display = 'none';
   if (st.v === 'ecran' && window.GH) {
     RETOUR_APRES = null;
     RETOUR_EN_COURS = false;
@@ -2812,7 +2831,7 @@ window.addEventListener('popstate', function(ev) {
   RETOUR_APRES = null;
   RETOUR_EN_COURS = false;
 
-  if (st.v === 'fiche' || st.v === 'cod') {
+  if (st.v === 'fiche' || st.v === 'cod' || st.v === 'avis') {
     var dejaAffichee = document.getElementById('vue-fiche').classList.contains('active') &&
       PRODUIT_ACTUEL && String(PRODUIT_ACTUEL.id) === String(st.id);
     if (dejaAffichee) return;
@@ -2954,16 +2973,46 @@ function afficherTemoignagesCompact(liste) {
       ? '<img class="temoin-compact-photo" src="' + escHtml(t.photoURL) + '" onerror="this.style.opacity=0">'
       : '<div class="temoin-compact-photo"></div>';
     html +=
-      '<div class="temoin-compact-card">' +
+      '<div class="temoin-compact-card" data-i="' + (i % liste.length) + '">' +
         photoHtml +
         '<div class="temoin-compact-body">' +
           '<div class="temoin-compact-nom">' + escHtml(t.nomClient) + '</div>' +
           '<div class="temoin-compact-stars">&#x2B50;&#xFE0F;&#x2B50;&#xFE0F;&#x2B50;&#xFE0F;&#x2B50;&#xFE0F;&#x2B50;&#xFE0F;</div>' +
           '<div class="temoin-compact-texte">' + escHtml(t.texte) + '</div>' +
+          '<div class="temoin-compact-plus">Voir plus</div>' +
         '</div>' +
       '</div>';
   }
   track.innerHTML = html;
+
+  // "Voir plus" seulement si le texte est coupe
+  var cartes = track.querySelectorAll('.temoin-compact-card');
+  for (var k = 0; k < cartes.length; k++) {
+    var txt = cartes[k].querySelector('.temoin-compact-texte');
+    if (txt.scrollHeight > txt.clientHeight + 1) cartes[k].querySelector('.temoin-compact-plus').style.display = 'block';
+  }
+  track.onclick = function(ev) {
+    var carte = ev.target.closest('.temoin-compact-card');
+    if (carte) ouvrirAvis(liste[parseInt(carte.getAttribute('data-i'), 10)]);
+  };
+}
+
+function ouvrirAvis(t) {
+  if (!t) return;
+  var photo = document.getElementById('avis-photo');
+  photo.style.display = t.photoURL ? '' : 'none';
+  photo.src = t.photoURL || '';
+  document.getElementById('avis-nom').textContent = t.nomClient;
+  document.getElementById('avis-texte').textContent = t.texte;
+  document.getElementById('avis-modal').style.display = 'flex';
+  try { history.pushState({ v: 'avis', id: PRODUIT_ACTUEL ? PRODUIT_ACTUEL.id : '' }, '', location.href); } catch (e) {}
+}
+
+function fermerAvis() {
+  try {
+    if (history.state && history.state.v === 'avis') { history.back(); return; }
+  } catch (e) {}
+  document.getElementById('avis-modal').style.display = 'none';
 }
 
 function afficherTemoignagesTicker(liste) {
@@ -3458,7 +3507,7 @@ chargerCatalogue();
 envoyerPing();
 setInterval(envoyerPing, 30000);
 </script>
-<script src="/ecrans.js?v=2"></script>
+<script src="/ecrans.js?v=3"></script>
 
 </body>
 </html>
